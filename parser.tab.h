@@ -56,23 +56,57 @@ extern int yydebug;
     YYUNDEF = 257,                 /* "invalid token"  */
     INT = 258,                     /* INT  */
     FLOAT = 259,                   /* FLOAT  */
-    VOID = 260,                    /* VOID  */
-    IF = 261,                      /* IF  */
-    ELSE = 262,                    /* ELSE  */
-    WHILE = 263,                   /* WHILE  */
-    RETURN = 264,                  /* RETURN  */
-    IDENTIFIER = 265,              /* IDENTIFIER  */
-    INT_NUM = 266,                 /* INT_NUM  */
-    FLOAT_NUM = 267,               /* FLOAT_NUM  */
-    EQ = 268,                      /* EQ  */
-    NE = 269                       /* NE  */
+    DOUBLE = 260,                  /* DOUBLE  */
+    CHAR = 261,                    /* CHAR  */
+    VOID = 262,                    /* VOID  */
+    IF = 263,                      /* IF  */
+    ELSE = 264,                    /* ELSE  */
+    WHILE = 265,                   /* WHILE  */
+    DO = 266,                      /* DO  */
+    FOR = 267,                     /* FOR  */
+    SWITCH = 268,                  /* SWITCH  */
+    CASE = 269,                    /* CASE  */
+    DEFAULT = 270,                 /* DEFAULT  */
+    BREAK = 271,                   /* BREAK  */
+    CONTINUE = 272,                /* CONTINUE  */
+    RETURN = 273,                  /* RETURN  */
+    IDENTIFIER = 274,              /* IDENTIFIER  */
+    INT_NUM = 275,                 /* INT_NUM  */
+    FLOAT_NUM = 276,               /* FLOAT_NUM  */
+    STRING_LITERAL = 277,          /* STRING_LITERAL  */
+    CHAR_LITERAL = 278,            /* CHAR_LITERAL  */
+    EQ = 279,                      /* EQ  */
+    NE = 280,                      /* NE  */
+    LE = 281,                      /* LE  */
+    GE = 282,                      /* GE  */
+    AND = 283,                     /* AND  */
+    OR = 284,                      /* OR  */
+    INC = 285,                     /* INC  */
+    DEC = 286,                     /* DEC  */
+    LSHIFT = 287,                  /* LSHIFT  */
+    RSHIFT = 288,                  /* RSHIFT  */
+    ADD_ASSIGN = 289,              /* ADD_ASSIGN  */
+    SUB_ASSIGN = 290,              /* SUB_ASSIGN  */
+    MUL_ASSIGN = 291,              /* MUL_ASSIGN  */
+    DIV_ASSIGN = 292,              /* DIV_ASSIGN  */
+    LOWER_THAN_ELSE = 293          /* LOWER_THAN_ELSE  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
 
 /* Value type.  */
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
-typedef int YYSTYPE;
+union YYSTYPE
+{
+#line 13 "parser.y"
+
+    struct ASTNode *node;
+    char *sval;
+
+#line 107 "parser.tab.h"
+
+};
+typedef union YYSTYPE YYSTYPE;
 # define YYSTYPE_IS_TRIVIAL 1
 # define YYSTYPE_IS_DECLARED 1
 #endif
