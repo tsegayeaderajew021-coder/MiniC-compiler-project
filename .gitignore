@@ -1,0 +1,8 @@
+@"
+lex.yy.c
+parser.tab.c
+parser.tab.h
+minic.exe
+*.exe
+*.o
+"@ | Out-File -Encoding utf8 .gitignore
