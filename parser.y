@@ -28,7 +28,11 @@ ASTNode *root = NULL;
 %type <node> variable_declaration assignment_statement expression_statement
 %type <node> expression term factor argument_list_opt argument_list
 %type <node> if_statement while_statement do_while_statement for_statement
+<<<<<<< HEAD
+%type <node> switch_statement case_list_opt case_list case_statement default_statement
+=======
 %type <node> switch_statement case_list case_item case_statement default_statement
+>>>>>>> 3718ce9909499886a56e3c5408c3307ec339f352
 %type <node> jump_statement condition for_init for_cond for_step
 
 /* Precedence & Associativity (lowest to highest) */
@@ -192,10 +196,21 @@ if_statement:
     ;
 
 switch_statement:
-    SWITCH '(' expression ')' '{' case_list '}' { $$ = createNode("Switch", $3, $6); }
+    SWITCH '(' expression ')' '{' case_list_opt '}' { $$ = createNode("Switch", $3, $6); }
+    ;
+
+case_list_opt:
+    case_list     { $$ = $1; }
+    | /* empty */ { $$ = NULL; }
     ;
 
 case_list:
+<<<<<<< HEAD
+    case_list case_statement       { $$ = createNode("Cases", $1, $2); }
+    | case_list default_statement  { $$ = createNode("Cases", $1, $2); }
+    | case_statement               { $$ = $1; }
+    | default_statement            { $$ = $1; }
+=======
     case_list case_item { $$ = createNode("Cases", $1, $2); }
     | case_item         { $$ = $1; }
     | /* empty */       { $$ = NULL; }
@@ -204,6 +219,7 @@ case_list:
 case_item:
     case_statement    { $$ = $1; }
     | default_statement { $$ = $1; }
+>>>>>>> 3718ce9909499886a56e3c5408c3307ec339f352
     ;
 
 case_statement:
