@@ -47,6 +47,40 @@ void printSymbolTable() {
 void checkSemantics(ASTNode *node) {
     if (node == NULL) return;
 
+    if (strcmp(node->name, "FunctionDefinition") == 0) {
+        if (node->left && node->left->left && node->left->right) {
+            char *retType = node->left->left->val;
+            char *fnName  = node->left->right->val;
+            insertSymbol(fnName, retType);
+        }
+        if (node->right) {
+            checkSemantics(node->right->left);
+            checkSemantics(node->right->right);
+        }
+        return;
+    }
+
+    if (strcmp(node->name, "Param") == 0) {
+        if (node->left && node->right) {
+            insertSymbol(node->right->val, node->left->val);
+        }
+        return;
+    }
+
+    if (strcmp(node->name, "FunctionCall") == 0) {
+        char *fnName = (node->left) ? node->left->val : NULL;
+        char *retType = (fnName) ? lookupType(fnName) : NULL;
+        if (retType == NULL) {
+            printf("[SEMANTIC ERROR]: Function '%s' used without declaration!\n", fnName ? fnName : "unknown");
+            semanticErrors++;
+            node->dataType = strdup("unknown");
+        } else {
+            node->dataType = strdup(retType);
+        }
+        checkSemantics(node->right);
+        return;
+    }
+
     if (strcmp(node->name, "VarDeclInit") == 0) {
         char *varType = node->left->val;
         char *varName = node->right->left->val;

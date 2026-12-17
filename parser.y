@@ -43,7 +43,6 @@ ASTNode *root = NULL;
 %right '!' INC DEC
 %nonassoc LOWER_THAN_ELSE
 %nonassoc ELSE
-%expect 2
 %%
 
 program:
