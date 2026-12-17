@@ -5,7 +5,7 @@
 #include "src/ast.h"
 
 void yyerror(const char *s);
-int yylex();
+int yylex(void);
 
 ASTNode *root = NULL;
 %}
@@ -28,9 +28,14 @@ ASTNode *root = NULL;
 %type <node> variable_declaration assignment_statement expression_statement
 %type <node> expression term factor argument_list_opt argument_list
 %type <node> if_statement while_statement do_while_statement for_statement
+<<<<<<< HEAD
 %type <node> switch_statement case_list_opt case_list case_statement default_statement
+=======
+%type <node> switch_statement case_list case_item case_statement default_statement
+>>>>>>> 3718ce9909499886a56e3c5408c3307ec339f352
 %type <node> jump_statement condition for_init for_cond for_step
 
+/* Precedence & Associativity (lowest to highest) */
 %right '=' ADD_ASSIGN SUB_ASSIGN MUL_ASSIGN DIV_ASSIGN
 %left OR
 %left AND
@@ -42,11 +47,12 @@ ASTNode *root = NULL;
 %right '!' INC DEC
 %nonassoc LOWER_THAN_ELSE
 %nonassoc ELSE
-
+%expect 2
 %%
 
 program:
     external_declarations { root = $1; }
+    | /* empty */         { root = NULL; }
     ;
 
 external_declarations:
@@ -61,7 +67,9 @@ external_declaration:
 
 function_definition:
     type IDENTIFIER '(' parameter_list_opt ')' compound_statement {
-        $$ = createNode("FunctionDefinition", $1, createNode("Body", $4, $6));
+        ASTNode *fn_name = createLeaf("Identifier", $2, $1->dataType);
+        ASTNode *fn_sig  = createNode("Signature", $1, fn_name);
+        $$ = createNode("FunctionDefinition", fn_sig, createNode("Body", $4, $6));
     }
     ;
 
@@ -76,7 +84,9 @@ parameter_list:
     ;
 
 parameter:
-    type IDENTIFIER { $$ = createNode("Param", $1, createLeaf("id", $2, "void")); }
+    type IDENTIFIER {
+        $$ = createNode("Param", $1, createLeaf("Identifier", $2, $1->dataType));
+    }
     ;
 
 type:
@@ -113,16 +123,29 @@ statement:
 
 variable_declaration:
     type IDENTIFIER {
-        $$ = createNode("VarDecl", $1, createLeaf("id", $2, $1->val));
+        $$ = createNode("VarDecl", $1, createLeaf("Identifier", $2, $1->dataType));
     }
     | type IDENTIFIER '=' expression {
-        $$ = createNode("VarDeclInit", $1, createNode("AssignVal", createLeaf("id", $2, $1->val), $4));
+        ASTNode *id_node = createLeaf("Identifier", $2, $1->dataType);
+        $$ = createNode("VarDeclInit", $1, createNode("AssignVal", id_node, $4));
     }
     ;
 
 assignment_statement:
     IDENTIFIER '=' expression {
-        $$ = createNode("Assign (=)", createLeaf("id", $1, NULL), $3);
+        $$ = createNode("Assign (=)", createLeaf("Identifier", $1, "unknown"), $3);
+    }
+    | IDENTIFIER ADD_ASSIGN expression {
+        $$ = createNode("Assign (+=)", createLeaf("Identifier", $1, "unknown"), $3);
+    }
+    | IDENTIFIER SUB_ASSIGN expression {
+        $$ = createNode("Assign (-=)", createLeaf("Identifier", $1, "unknown"), $3);
+    }
+    | IDENTIFIER MUL_ASSIGN expression {
+        $$ = createNode("Assign (*=)", createLeaf("Identifier", $1, "unknown"), $3);
+    }
+    | IDENTIFIER DIV_ASSIGN expression {
+        $$ = createNode("Assign (/=)", createLeaf("Identifier", $1, "unknown"), $3);
     }
     ;
 
@@ -140,7 +163,8 @@ do_while_statement:
 
 for_statement:
     FOR '(' for_init ';' for_cond ';' for_step ')' statement {
-        $$ = createNode("ForLoop", createNode("ForHeader", $3, createNode("Cond-Step", $5, $7)), $9);
+        ASTNode *header = createNode("ForHeader", $3, createNode("Cond-Step", $5, $7));
+        $$ = createNode("ForLoop", header, $9);
     }
     ;
 
@@ -181,18 +205,31 @@ case_list_opt:
     ;
 
 case_list:
+<<<<<<< HEAD
     case_list case_statement       { $$ = createNode("Cases", $1, $2); }
     | case_list default_statement  { $$ = createNode("Cases", $1, $2); }
     | case_statement               { $$ = $1; }
     | default_statement            { $$ = $1; }
+=======
+    case_list case_item { $$ = createNode("Cases", $1, $2); }
+    | case_item         { $$ = $1; }
+    | /* empty */       { $$ = NULL; }
+    ;
+
+case_item:
+    case_statement    { $$ = $1; }
+    | default_statement { $$ = $1; }
+>>>>>>> 3718ce9909499886a56e3c5408c3307ec339f352
     ;
 
 case_statement:
     CASE expression ':' statements { $$ = createNode("Case", $2, $4); }
+    | CASE expression ':'          { $$ = createNode("Case", $2, NULL); }
     ;
 
 default_statement:
     DEFAULT ':' statements { $$ = createNode("Default", $3, NULL); }
+    | DEFAULT ':'          { $$ = createNode("Default", NULL, NULL); }
     ;
 
 jump_statement:
@@ -216,17 +253,38 @@ condition:
     ;
 
 expression:
-    expression '+' term      { $$ = createNode("Expr (+)", $1, $3); $$->dataType = $1->dataType; }
-    | expression '-' term    { $$ = createNode("Expr (-)", $1, $3); $$->dataType = $1->dataType; }
-    | expression LSHIFT term { $$ = createNode("Expr (<<)", $1, $3); }
-    | expression RSHIFT term { $$ = createNode("Expr (>>)", $1, $3); }
+    expression '+' term      {
+        $$ = createNode("Expr (+)", $1, $3);
+        if ($1 && $1->dataType) $$->dataType = $1->dataType;
+    }
+    | expression '-' term    {
+        $$ = createNode("Expr (-)", $1, $3);
+        if ($1 && $1->dataType) $$->dataType = $1->dataType;
+    }
+    | expression LSHIFT term {
+        $$ = createNode("Expr (<<)", $1, $3);
+        if ($1 && $1->dataType) $$->dataType = $1->dataType;
+    }
+    | expression RSHIFT term {
+        $$ = createNode("Expr (>>)", $1, $3);
+        if ($1 && $1->dataType) $$->dataType = $1->dataType;
+    }
     | term                   { $$ = $1; }
     ;
 
 term:
-    term '*' factor   { $$ = createNode("Term (*)", $1, $3); $$->dataType = $1->dataType; }
-    | term '/' factor { $$ = createNode("Term (/)", $1, $3); $$->dataType = $1->dataType; }
-    | term '%' factor { $$ = createNode("Term (%)", $1, $3); $$->dataType = $1->dataType; }
+    term '*' factor   {
+        $$ = createNode("Term (*)", $1, $3);
+        if ($1 && $1->dataType) $$->dataType = $1->dataType;
+    }
+    | term '/' factor {
+        $$ = createNode("Term (/)", $1, $3);
+        if ($1 && $1->dataType) $$->dataType = $1->dataType;
+    }
+    | term '%' factor {
+        $$ = createNode("Term (%)", $1, $3);
+        if ($1 && $1->dataType) $$->dataType = $1->dataType;
+    }
     | factor          { $$ = $1; }
     ;
 
@@ -236,7 +294,9 @@ factor:
     | FLOAT_NUM                            { $$ = createLeaf("Number (float)", $1, "float"); }
     | STRING_LITERAL                       { $$ = createLeaf("String", $1, "string"); }
     | CHAR_LITERAL                         { $$ = createLeaf("Char", $1, "char"); }
-    | IDENTIFIER '(' argument_list_opt ')' { $$ = createNode("FunctionCall", $3, NULL); }
+    | IDENTIFIER '(' argument_list_opt ')' {
+        $$ = createNode("FunctionCall", createLeaf("Identifier", $1, "unknown"), $3);
+    }
     | '(' expression ')'                   { $$ = $2; }
     ;
 
