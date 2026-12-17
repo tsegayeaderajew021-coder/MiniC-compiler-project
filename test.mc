@@ -1,5 +1,4 @@
-int a=5;
-for (int i=1; i<5; i++){
-    
-}
+int a = 5;
+int b = (a + 3) * 2;
+
 
